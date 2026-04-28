@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCM · Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #080b10;
+      --surface:  #0e1219;
+      --surface2: #131820;
+      --border:   rgba(255,255,255,0.07);
+      --accent:   #4fffb0;
+      --accent2:  #2dd4bf;
+      --blue:     #3b82f6;
+      --purple:   #8b5cf6;
+      --orange:   #f97316;
+      --text:     #e8edf5;
+      --muted:    #5a6478;
+      --muted2:   #8492aa;
+      --radius:   14px;
+      --sidebar:  240px;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; overflow-x: hidden; }
+
+    /* ─── Layout ──────────────────────────────────── */
+    .layout { display: flex; height: 100vh; }
+
+    /* ─── Sidebar ─────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 24px 16px;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .logo-mark {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; color: #080b10;
+    }
+    .logo-text { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+
+    .sidebar-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted);
+      text-transform: uppercase; font-family: 'DM Mono', monospace;
+      padding: 0 8px; margin-bottom: 8px;
+    }
+
+    .project-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 24px; }
+
+    .project-item {
+      padding: 10px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex; align-items: center; gap: 9px;
+      font-size: 13px; font-weight: 600;
+      color: var(--muted2);
+      border: 1px solid transparent;
+    }
+    .project-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .project-item.active {
+      background: rgba(79,255,176,0.07);
+      border-color: rgba(79,255,176,0.15);
+      color: var(--accent);
+    }
+    .project-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); flex-shrink: 0;
+    }
+    .project-item.active .project-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+    .btn-new-project {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 10px; border-radius: 9px;
+      background: rgba(79,255,176,0.06); border: 1px dashed rgba(79,255,176,0.2);
+      color: var(--accent); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600;
+      cursor: pointer; width: 100%; margin-top: 4px;
+      transition: background 0.15s;
+    }
+    .btn-new-project:hover { background: rgba(79,255,176,0.1); }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .user-chip {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 8px; border-radius: 9px;
+    }
+    .user-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    .user-info { flex: 1; overflow: hidden; }
+    .user-name  { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-email { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'DM Mono', monospace; }
+    .btn-logout {
+      background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px;
+      padding: 4px; border-radius: 6px; transition: color 0.15s;
+    }
+    .btn-logout:hover { color: var(--error, #ff6b6b); }
+
+    /* ─── Main ────────────────────────────────────── */
+    .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+    .topbar {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .topbar-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .topbar-sub   { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+    .range-tabs {
+      display: flex; gap: 3px;
+      background: rgba(255,255,255,0.04); border-radius: 9px; padding: 3px;
+    }
+    .range-tab {
+      padding: 6px 12px; border: none; background: none; border-radius: 7px;
+      font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600;
+      color: var(--muted); cursor: pointer; transition: all 0.15s;
+    }
+    .range-tab.active { background: rgba(79,255,176,0.1); color: var(--accent); }
+
+    .content { padding: 28px 32px; flex: 1; }
+
+    /* ─── Empty/Loading states ─── */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 400px; gap: 14px; color: var(--muted);
+      text-align: center;
+    }
+    .empty-icon { font-size: 48px; opacity: 0.3; }
+    .empty-title { font-size: 18px; font-weight: 700; color: var(--muted2); }
+    .empty-sub   { font-size: 13px; max-width: 300px; line-height: 1.5; }
+
+    .loading-dots span {
+      display: inline-block; width: 6px; height: 6px;
+      background: var(--accent); border-radius: 50%; margin: 0 3px;
+      animation: blink 1.2s infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+    /* ─── Stats row ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px;
+      animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(2) { animation-delay: 0.10s; }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+
+    .stat-label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+    .stat-value.green  { color: var(--accent); }
+    .stat-value.blue   { color: var(--blue); }
+    .stat-value.purple { color: var(--purple); }
+    .stat-delta { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+    /* ─── Charts row ── */
+    .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px;
+      animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+    }
+    .chart-title {
+      font-size: 12px; font-weight: 700; color: var(--muted2);
+      text-transform: uppercase; letter-spacing: 0.8px; font-family: 'DM Mono', monospace;
+      margin-bottom: 16px;
+    }
+    .chart-wrap { position: relative; height: 200px; }
+
+    /* ─── Tables row ── */
+    .tables-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .table-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px;
+      animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) 0.25s both;
+    }
+    .table-title { font-size: 12px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.8px; font-family: 'DM Mono', monospace; margin-bottom: 14px; }
+
+    .rank-list { display: flex; flex-direction: column; gap: 10px; }
+    .rank-item { display: flex; align-items: center; gap: 10px; }
+    .rank-label {
+      font-size: 12px; font-family: 'DM Mono', monospace;
+      color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rank-count { font-size: 12px; font-weight: 600; color: var(--muted2); font-family: 'DM Mono', monospace; flex-shrink: 0; }
+    .rank-bar-wrap { width: 70px; height: 4px; background: rgba(255,255,255,0.06); border-radius: 4px; flex-shrink: 0; }
+    .rank-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.6s ease; }
+
+    /* ─── Snippet card ── */
+    .snippet-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; margin-top: 24px;
+      animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) 0.3s both;
+    }
+    .snippet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .snippet-title  { font-size: 12px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.8px; font-family: 'DM Mono', monospace; }
+    .btn-copy {
+      padding: 5px 12px; background: rgba(79,255,176,0.08); border: 1px solid rgba(79,255,176,0.2);
+      border-radius: 7px; color: var(--accent); font-family: 'DM Mono', monospace; font-size: 11px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-copy:hover { background: rgba(79,255,176,0.14); }
+    .snippet-code {
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; font-family: 'DM Mono', monospace; font-size: 12px; color: #a8c4ff;
+      white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+    }
+
+    /* ─── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 32px; width: 100%; max-width: 400px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+      animation: slideUp 0.35s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+    .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .modal p  { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .modal label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; margin-bottom: 7px; font-family: 'DM Mono', monospace; }
+    .modal input {
+      width: 100%; padding: 11px 14px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; outline: none;
+      margin-bottom: 16px; transition: border-color 0.2s;
+    }
+    .modal input:focus { border-color: rgba(79,255,176,0.35); }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-modal-cancel {
+      flex: 1; padding: 11px; border: 1px solid var(--border); background: transparent;
+      border-radius: 10px; color: var(--muted); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-modal-cancel:hover { background: rgba(255,255,255,0.04); }
+    .btn-modal-ok {
+      flex: 1; padding: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 10px;
+      font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #080b10;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-modal-ok:hover   { opacity: 0.88; }
+    .btn-modal-ok:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 200;
+      background: var(--surface); border: 1px solid rgba(79,255,176,0.3);
+      border-radius: 10px; padding: 12px 18px;
+      font-size: 13px; color: var(--accent); font-family: 'DM Mono', monospace;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      animation: toastIn 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    @keyframes toastIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+    /* ─── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">CCM</div>
+      <div class="logo-text">Analytics</div>
+    </div>
+
+    <div class="sidebar-label">Projects</div>
+    <div class="project-list" id="project-list">
+      <div class="loading-dots" style="padding:8px 10px">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+    <button class="btn-new-project" onclick="openNewProjectModal()">
+      <span style="font-size:16px;line-height:1">＋</span> New Project
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name"  id="user-name">Loading…</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+        <button class="btn-logout" onclick="logout()" title="Sign out">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Select a project</div>
+        <div class="topbar-sub"  id="topbar-id">—</div>
+      </div>
+      <div class="range-tabs" id="range-tabs" style="display:none">
+        <button class="range-tab active" onclick="setRange('1d')">1D</button>
+        <button class="range-tab"        onclick="setRange('7d')">7D</button>
+        <button class="range-tab"        onclick="setRange('30d')">30D</button>
+        <button class="range-tab"        onclick="setRange('90d')">90D</button>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">No project selected</div>
+        <div class="empty-sub">Create a project or select one from the sidebar to view your analytics.</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── New Project Modal ── -->
+<div class="modal-overlay hidden" id="new-project-modal">
+  <div class="modal">
+    <h2>New Project</h2>
+    <p>Add a project to start tracking visitors.</p>
+    <label>Project Name</label>
+    <input type="text" id="new-project-name" placeholder="My Website" />
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeNewProjectModal()">Cancel</button>
+      <button class="btn-modal-ok"    onclick="createProject()" id="btn-create-project">Create</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let projects      = [];
+let activeProject = null;
+let activeRange   = '7d';
+let chartLine     = null;
+let chartDoughnut = null;
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+(async () => {
+  await loadUser();
+  await loadProjects();
+})();
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+async function loadUser() {
+  try {
+    // Get user info from token (we'll just check the session works)
+    const r = await fetch('/api/projects', { credentials: 'include' });
+    if (r.status === 401) { window.location.href = '/'; return; }
+  } catch { window.location.href = '/'; }
+}
+
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  window.location.href = '/';
+}
+
+// ── Projects ──────────────────────────────────────────────────────────────────
+async function loadProjects() {
+  const r = await fetch('/api/projects', { credentials: 'include' });
+  if (r.status === 401) { window.location.href = '/'; return; }
+  const d = await r.json();
+  projects = d.projects || [];
+  renderProjectList();
+  if (projects.length) selectProject(projects[0]);
+}
+
+function renderProjectList() {
+  const el = document.getElementById('project-list');
+  if (!projects.length) {
+    el.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:var(--muted)">No projects yet</div>';
+    return;
+  }
+  el.innerHTML = projects.map(p => `
+    <div class="project-item ${activeProject?.projectId === p.projectId ? 'active' : ''}"
+         onclick="selectProject(${JSON.stringify(p).replace(/"/g,'&quot;')})">
+      <div class="project-dot"></div>
+      <span>${escHtml(p.projectName)}</span>
+    </div>
+  `).join('');
+
+  // Update user chip if we have a user (take from first project's owner – or skip)
+  // We store user info in localStorage after login
+  const uname = localStorage.getItem('ccm_username') || '';
+  const uemail = localStorage.getItem('ccm_email')   || '';
+  if (uname || uemail) {
+    document.getElementById('user-name').textContent  = uname || uemail;
+    document.getElementById('user-email').textContent = uemail;
+    document.getElementById('user-avatar').textContent = (uname || uemail)[0].toUpperCase();
+  }
+}
+
+function selectProject(p) {
+  activeProject = p;
+  document.getElementById('topbar-title').textContent = p.projectName;
+  document.getElementById('topbar-id').textContent    = p.projectId;
+  document.getElementById('range-tabs').style.display = 'flex';
+  renderProjectList();
+  loadAnalytics();
+}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  document.getElementById('content').innerHTML = `
+    <div class="empty-state">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>`;
+
+  const r = await fetch(`/api/analytics/${activeProject.projectId}?range=${activeRange}`, { credentials: 'include' });
+  if (!r.ok) { showError('Failed to load analytics.'); return; }
+  const d = await r.json();
+  renderDashboard(d);
+}
+
+function renderDashboard(d) {
+  const { summary, dailyVisits, topPages, topCities, browsers, devices } = d;
+
+  document.getElementById('content').innerHTML = `
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Visits</div>
+        <div class="stat-value green">${fmt(summary.visits)}</div>
+        <div class="stat-delta">in the last ${activeRange}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unique Visitors</div>
+        <div class="stat-value blue">${fmt(summary.uniqueVisitors)}</div>
+        <div class="stat-delta">distinct identifiers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pages Tracked</div>
+        <div class="stat-value purple">${fmt(summary.pages)}</div>
+        <div class="stat-delta">unique paths</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Visits over time</div>
+        <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Devices</div>
+        <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Tables -->
+    <div class="tables-row">
+      <div class="table-card">
+        <div class="table-title">Top Pages</div>
+        <div class="rank-list" id="rank-pages"></div>
+      </div>
+      <div class="table-card">
+        <div class="table-title">Top Cities</div>
+        <div class="rank-list" id="rank-cities"></div>
+      </div>
+    </div>
+
+    <!-- Snippet -->
+    <div class="snippet-card">
+      <div class="snippet-header">
+        <div class="snippet-title">Embed Snippet</div>
+        <button class="btn-copy" onclick="copySnippet()">Copy</button>
+      </div>
+      <div class="snippet-code" id="snippet-code"></div>
+    </div>
+  `;
+
+  // ── Line chart
+  if (chartLine) chartLine.destroy();
+  const labels = dailyVisits.map(v => v.date);
+  const visits  = dailyVisits.map(v => v.visits);
+  const uniques = dailyVisits.map(v => v.visitors);
+  chartLine = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Visits',
+          data: visits,
+          borderColor: '#4fffb0',
+          backgroundColor: 'rgba(79,255,176,0.08)',
+          tension: 0.4, fill: true, pointRadius: 3,
+          pointBackgroundColor: '#4fffb0', borderWidth: 2
+        },
+        {
+          label: 'Unique',
+          data: uniques,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.06)',
+          tension: 0.4, fill: true, pointRadius: 3,
+          pointBackgroundColor: '#3b82f6', borderWidth: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8492aa', font: { family: 'DM Mono', size: 11 }, boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: '#5a6478', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#5a6478', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // ── Donut chart
+  if (chartDoughnut) chartDoughnut.destroy();
+  const devLabels = devices.map(d => d.name);
+  const devCounts = devices.map(d => d.count);
+  const COLORS    = ['#4fffb0','#3b82f6','#8b5cf6','#f97316','#2dd4bf'];
+  chartDoughnut = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: devLabels,
+      datasets: [{ data: devCounts, backgroundColor: COLORS.slice(0, devLabels.length), borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#8492aa', font: { family: 'DM Mono', size: 11 }, boxWidth: 10, padding: 14 } } }
+    }
+  });
+
+  // ── Rank lists
+  const maxPage = topPages[0]?.count || 1;
+  document.getElementById('rank-pages').innerHTML = topPages.slice(0,8).map(p => `
+    <div class="rank-item">
+      <span class="rank-label">${escHtml(p._id || '/')}</span>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${(p.count/maxPage*100).toFixed(1)}%"></div></div>
+      <span class="rank-count">${fmt(p.count)}</span>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:12px">No data</div>';
+
+  const maxCity = topCities[0]?.count || 1;
+  document.getElementById('rank-cities').innerHTML = topCities.slice(0,8).map(c => `
+    <div class="rank-item">
+      <span class="rank-label">${escHtml(c._id || 'Unknown')}</span>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${(c.count/maxCity*100).toFixed(1)}%"></div></div>
+      <span class="rank-count">${fmt(c.count)}</span>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:12px">No city data</div>';
+
+  // ── Snippet
+  const host = window.location.origin;
+  document.getElementById('snippet-code').textContent =
+    `<!-- Paste before </body> -->\n<script src="${host}/track.js?pid=${activeProject.projectId}"><\/script>`;
+}
+
+function copySnippet() {
+  const text = document.getElementById('snippet-code').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Snippet copied!'));
+}
+
+// ── Range ─────────────────────────────────────────────────────────────────────
+function setRange(r) {
+  activeRange = r;
+  document.querySelectorAll('.range-tab').forEach(el => {
+    el.classList.toggle('active', el.textContent === r.toUpperCase());
+  });
+  if (activeProject) loadAnalytics();
+}
+
+// ── New Project Modal ─────────────────────────────────────────────────────────
+function openNewProjectModal() {
+  document.getElementById('new-project-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('new-project-name').focus(), 50);
+}
+function closeNewProjectModal() {
+  document.getElementById('new-project-modal').classList.add('hidden');
+  document.getElementById('new-project-name').value = '';
+}
+document.getElementById('new-project-modal').addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeNewProjectModal();
+  if (e.key === 'Enter')  createProject();
+});
+
+async function createProject() {
+  const name = document.getElementById('new-project-name').value.trim();
+  if (!name) return;
+  const btn = document.getElementById('btn-create-project');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const r = await fetch('/api/projects', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectName: name })
+    });
+    const d = await r.json();
+    if (!r.ok) { showToast(d.error || 'Failed to create project.', 'error'); return; }
+    closeNewProjectModal();
+    await loadProjects();
+    const created = projects.find(p => p.projectId === d.project.projectId);
+    if (created) selectProject(created);
+    showToast('Project created!');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create';
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmt(n) { return (n || 0).toLocaleString(); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showError(msg) {
+  document.getElementById('content').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon" style="opacity:0.5">⚠️</div>
+      <div class="empty-title">Error</div>
+      <div class="empty-sub">${escHtml(msg)}</div>
+    </div>`;
+}
+
+let toastTimer;
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(() => el.remove(), 2800);
+}
+</script>
+</body>
+</html>

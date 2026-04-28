@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCM · Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080b10;
+      --surface:   #0e1219;
+      --border:    rgba(255,255,255,0.07);
+      --accent:    #4fffb0;
+      --accent2:   #2dd4bf;
+      --text:      #e8edf5;
+      --muted:     #5a6478;
+      --error:     #ff6b6b;
+      --radius:    14px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── Animated background grid ── */
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(79,255,176,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79,255,176,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 20s linear infinite;
+    }
+    @keyframes gridDrift {
+      0%   { background-position: 0 0; }
+      100% { background-position: 48px 48px; }
+    }
+
+    /* ── Orb glow ── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.18;
+      animation: orbPulse 6s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .orb-1 { width: 500px; height: 500px; background: #4fffb0; top: -150px; right: -100px; }
+    .orb-2 { width: 380px; height: 380px; background: #2563eb; bottom: -100px; left: -80px; animation-delay: -3s; }
+    @keyframes orbPulse {
+      from { transform: scale(1);   opacity: 0.15; }
+      to   { transform: scale(1.1); opacity: 0.22; }
+    }
+
+    /* ── Layout ── */
+    .page {
+      position: relative; z-index: 1;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 44px 40px 40px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(79,255,176,0.04);
+      animation: slideUp 0.55s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Logo ── */
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 36px;
+    }
+    .logo-mark {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; font-weight: 500;
+      color: #080b10;
+      letter-spacing: -0.5px;
+    }
+    .logo-text { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo-sub  { font-size: 11px; font-weight: 400; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.5px; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px;
+      border: none; background: transparent;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: rgba(79,255,176,0.1);
+      color: var(--accent);
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 7px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: rgba(79,255,176,0.4);
+      box-shadow: 0 0 0 3px rgba(79,255,176,0.08);
+    }
+    input::placeholder { color: var(--muted); }
+
+    /* ── Button ── */
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      margin-top: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: var(--radius);
+      font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700;
+      color: #080b10;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: opacity 0.2s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary:hover  { opacity: 0.92; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alert.error   { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.25); color: var(--error); }
+    .alert.success { background: rgba(79,255,176,0.08); border: 1px solid rgba(79,255,176,0.2);  color: var(--accent); }
+    .alert.show    { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+    /* ── Form visibility ── */
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+
+    /* ── Footer ── */
+    .card-footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="page">
+    <div class="card">
+      <div class="logo">
+        <div class="logo-mark">CCM</div>
+        <div>
+          <div class="logo-text">Analytics</div>
+          <div class="logo-sub">visitor intelligence</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-login"  onclick="switchTab('login')">Sign In</button>
+        <button class="tab"        id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <div class="alert" id="alert"></div>
+
+      <!-- Login form -->
+      <div class="form-panel active" id="panel-login">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button class="btn-primary" id="btn-login" onclick="doLogin()">Sign In →</button>
+      </div>
+
+      <!-- Signup form -->
+      <div class="form-panel" id="panel-signup">
+        <div class="form-group">
+          <label>Username <span style="opacity:.4">(optional)</span></label>
+          <input type="text" id="signup-name" placeholder="yourname" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="signup-pass" placeholder="min. 8 characters" autocomplete="new-password" />
+        </div>
+        <button class="btn-primary" id="btn-signup" onclick="doSignup()">Create Account →</button>
+      </div>
+
+      <div class="card-footer">secured · cookieless option available · gdpr-friendly</div>
+    </div>
+  </div>
+
+  <script>
+    // ── Enter key support
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const active = document.querySelector('.form-panel.active').id;
+      active === 'panel-login' ? doLogin() : doSignup();
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab, .form-panel').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-'   + tab).classList.add('active');
+      document.getElementById('panel-' + tab).classList.add('active');
+      hideAlert();
+    }
+
+    function showAlert(msg, type = 'error') {
+      const el = document.getElementById('alert');
+      el.textContent = msg;
+      el.className = `alert ${type} show`;
+    }
+    function hideAlert() {
+      document.getElementById('alert').className = 'alert';
+    }
+
+    async function doLogin() {
+      const email    = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-pass').value;
+      const btn      = document.getElementById('btn-login');
+      if (!email || !password) return showAlert('Please fill in all fields.');
+      btn.disabled = true; btn.textContent = 'Signing in…';
+      try {
+        const r = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+        const d = await r.json();
+        if (!r.ok) return showAlert(d.error || 'Login failed.');
+        showAlert('Welcome back!', 'success');
+        setTimeout(() => window.location.href = '/dashboard', 500);
+      } catch {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In →';
+      }
+    }
+
+    async function doSignup() {
+      const username = document.getElementById('signup-name').value.trim();
+      const email    = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-pass').value;
+      const btn      = document.getElementById('btn-signup');
+      if (!email || !password) return showAlert('Email and password are required.');
+      btn.disabled = true; btn.textContent = 'Creating account…';
+      try {
+        const r = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password, username })
+        });
+        const d = await r.json();
+        if (!r.ok) return showAlert(d.error || 'Signup failed.');
+        showAlert('Account created! Redirecting…', 'success');
+        setTimeout(() => window.location.href = '/dashboard', 700);
+      } catch {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Create Account →';
+      }
+    }
+  </script>
+</body>
+</html>
